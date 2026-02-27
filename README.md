@@ -17,13 +17,16 @@
 
 Сейчас реализовано:
 
-- ICMP Echo Request + checksum
-- sendto() / recvfrom() (с таймаутом)
+- ICMP Echo Request (type=8/code=0) + checksum
+- Отправка/получение пакетов через `sendto()` / `recvfrom()` (с таймаутом)
 - RTT измерение
-- Циклический ping
+- Циклический ping (несколько запросов)
 - TTL вывод
-- Статистика как в ping
-- Обработка аргументов командной строки
+- Статистика как в `ping` (packet loss, min/avg/max/stddev)
+- Обработка аргументов командной строки (например, `-c`, `-W`, `-i`)
+- Unit-тесты без необходимости `sudo`:
+  - `checksum_test`
+  - `icmp_packet_test`
 
 Пример вывода:
 
@@ -46,7 +49,7 @@ PING 8.8.8.8 (8.8.8.8): 56 data bytes
 ```bash
 clang++ --version
 cmake --version
-````
+```
 
 ---
 
@@ -109,6 +112,20 @@ socket: Operation not permitted
 
 ---
 
+## Тестирование
+
+Проект содержит unit-тесты, которые можно запускать без `sudo`.
+
+Сборка тестов + прогон через CTest:
+
+```bash
+cmake -S . -B cmake-build-debug
+cmake --build cmake-build-debug --target checksum_test icmp_packet_test
+ctest --test-dir cmake-build-debug --output-on-failure
+```
+
+---
+
 ## Используемые технологии
 
 * C++20
@@ -143,53 +160,12 @@ C++20
 
 ## Планы развития
 
-Планируемые шаги:
+Идеи для дальнейшего развития (не реализовано):
 
-* [x] Реализация ICMP Echo Request
-* [x] Расчёт checksum
-* [x] Отправка пакета через sendto()
-* [x] Получение ответа через recvfrom()
-* [x] RTT измерение
-* [x] Циклический ping
-* [x] TTL вывод
-* [x] Статистика как в ping
-* [x] Обработка аргументов командной строки
-
-### Что сделать дальше (следующий минимальный “ping”)
-
-- Сформировать ICMP Echo Request (тип 8, код 0)
-
-- Посчитать checksum по ICMP пакету
-
-- sendto() на адрес назначения
-
-- recvfrom() ответ и распарсить ICMP Echo Reply (тип 0)
-
-- Измерить RTT через std::chrono
-
-- Полезные “настройки” сокета на старте
-
-- таймаут на чтение (чтобы recvfrom не висел вечно):
-
-- setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, ...)
-
-- (опционально) TTL:
-
-- setsockopt(sock, IPPROTO_IP, IP_TTL, ...)
-
-### Мини-чеклист, чтобы не застрять
-
-- sudo запуск работает и отправляет/получает Echo Request/Reply
-
-- Добавил warnings в CMake
-
-- Сделал таймаут на recvfrom
-
-- Написал функцию checksum()
-
-- Отправил один Echo Request на 127.0.0.1 или на локальный роутер (проще отлаживать)
-
-- Получил Echo Reply и вывел bytes, seq, ttl, time
+- hostname → IP (DNS)
+- IPv6 (ICMPv6)
+- опции `-s` (размер payload), `-t` (TTL), `-D` (timestamp)
+- opt-in интеграционный тест, который реально шлёт/получает ICMP (будет требовать `sudo`)
 
 ---
 
