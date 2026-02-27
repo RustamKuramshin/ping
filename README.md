@@ -17,18 +17,20 @@
 
 Сейчас реализовано:
 
-- Сборка проекта через CMake
-- Создание raw ICMP socket
-- Запуск из терминала
-- Проверка прав доступа
+- ICMP Echo Request + checksum
+- sendto() / recvfrom() (с таймаутом)
+- RTT измерение
+- Циклический ping
+- TTL вывод
+- Статистика как в ping
+- Обработка аргументов командной строки
 
 Пример вывода:
 
 ```
-
-Raw socket created
-
-````
+PING 8.8.8.8 (8.8.8.8): 56 data bytes
+64 bytes from 8.8.8.8: icmp_seq=0 ttl=57 time=12.345 ms
+```
 
 ---
 
@@ -54,8 +56,13 @@ cmake --version
 ping/
 ├── CMakeLists.txt
 ├── src/
-│   └── main.cpp
-└── build/
+│   ├── main.cpp
+│   ├── ping.cpp
+│   ├── icmp.cpp
+│   └── ...
+└── tests/
+    ├── checksum_test.cpp
+    └── icmp_packet_test.cpp
 ```
 
 ---
@@ -65,20 +72,14 @@ ping/
 Из корня проекта:
 
 ```bash
-mkdir build
-cd build
-cmake ..
-make
-
-# Пересобрать и запустить (из корня проекта)
-cmake --build build
-sudo ./build/ping
+cmake -S . -B cmake-build-debug
+cmake --build cmake-build-debug --target ping
 ```
 
 После сборки появится бинарник:
 
 ```
-build/ping
+cmake-build-debug/ping
 ```
 
 ---
@@ -90,14 +91,14 @@ Raw sockets требуют root-прав.
 Запуск:
 
 ```bash
-cd build
-sudo ./ping
+sudo ./cmake-build-debug/ping 8.8.8.8
 ```
 
 Ожидаемый вывод:
 
 ```
-Raw socket created
+PING 8.8.8.8 (8.8.8.8): 56 data bytes
+64 bytes from 8.8.8.8: icmp_seq=0 ttl=57 time=12.345 ms
 ```
 
 Без root-прав будет ошибка:
@@ -144,15 +145,15 @@ C++20
 
 Планируемые шаги:
 
-* [ ] Реализация ICMP Echo Request
-* [ ] Расчёт checksum
-* [ ] Отправка пакета через sendto()
-* [ ] Получение ответа через recvfrom()
-* [ ] RTT измерение
-* [ ] Циклический ping
-* [ ] TTL вывод
-* [ ] Статистика как в ping
-* [ ] Обработка аргументов командной строки
+* [x] Реализация ICMP Echo Request
+* [x] Расчёт checksum
+* [x] Отправка пакета через sendto()
+* [x] Получение ответа через recvfrom()
+* [x] RTT измерение
+* [x] Циклический ping
+* [x] TTL вывод
+* [x] Статистика как в ping
+* [x] Обработка аргументов командной строки
 
 ### Что сделать дальше (следующий минимальный “ping”)
 
@@ -178,7 +179,7 @@ C++20
 
 ### Мини-чеклист, чтобы не застрять
 
-- sudo запуск работает и печатает Raw socket created
+- sudo запуск работает и отправляет/получает Echo Request/Reply
 
 - Добавил warnings в CMake
 
@@ -195,11 +196,11 @@ C++20
 ## Пример будущего использования
 
 ```
-sudo ./ping 8.8.8.8
+sudo ./cmake-build-debug/ping -c 2 8.8.8.8
 
-PING 8.8.8.8:
-64 bytes from 8.8.8.8: icmp_seq=1 ttl=57 time=12.3 ms
-64 bytes from 8.8.8.8: icmp_seq=2 ttl=57 time=11.8 ms
+PING 8.8.8.8 (8.8.8.8): 56 data bytes
+64 bytes from 8.8.8.8: icmp_seq=0 ttl=57 time=12.3 ms
+64 bytes from 8.8.8.8: icmp_seq=1 ttl=57 time=11.8 ms
 ```
 
 ---

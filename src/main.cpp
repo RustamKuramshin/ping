@@ -1,18 +1,23 @@
+#include "cli.hpp"
+#include "ping.hpp"
+
 #include <iostream>
-#include <cstdio>               // perror
-#include <sys/socket.h>
-#include <netinet/ip_icmp.h>
-#include <unistd.h>
 
-int main() {
-    int sock = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
-
-    if (sock < 0) {
-        perror("socket");
-        return 1;
+int main(int argc, char** argv) {
+    std::string error;
+    const auto opt = ping::parse_args(argc, argv, &error);
+    if (!opt) {
+        if (!error.empty()) {
+            std::cerr << "ping: " << error << "\n";
+        }
+        std::cerr << ping::usage();
+        return 2;
     }
 
-    std::cout << "Raw socket created!\n";
-    close(sock);
-    return 0;
+    if (opt->help) {
+        std::cout << ping::usage();
+        return 0;
+    }
+
+    return ping::run_ping(*opt);
 }
